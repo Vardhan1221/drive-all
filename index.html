@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="DriveAll — View photos and files from all your Google Drive accounts in one private, zero-server app.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://*.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://lh3.googleusercontent.com https://drive-thirdparty.googleusercontent.com https://*.gstatic.com; media-src 'self' blob:; connect-src 'self' https://*.googleapis.com https://accounts.google.com https://*.googleusercontent.com https://*.gstatic.com; frame-src https://accounts.google.com https://content.googleapis.com; object-src 'none'; base-uri 'self';">
+  <title>DriveAll — All Your Google Drives in One Place</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./assets/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <img src="./assets/icon.svg" alt="" class="brand-logo" width="32" height="32">
+          <div>
+            <span class="brand-name">DriveAll</span>
+            <span class="brand-badge" id="modeBadge">Local &amp; Private</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-wrap" role="search">
+        <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search photos, videos, documents across all drives..." autocomplete="off" aria-label="Search files across all drives">
+        <button type="button" id="clearSearchBtn" class="icon-btn hidden" title="Clear search" aria-label="Clear search">&times;</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="installPwaBtn" class="btn btn-accent hidden" title="Install DriveAll on your device">
+          Install App
+        </button>
+        <button type="button" id="syncAllBtn" class="btn btn-secondary" title="Sync all connected accounts">
+          <span class="btn-icon" aria-hidden="true">&#8635;</span>
+          <span class="hide-sm">Sync</span>
+        </button>
+        <button type="button" id="connectAccountBtn" class="btn btn-primary">
+          + Connect Drive
+        </button>
+        <button type="button" id="setupBtn" class="icon-btn" title="OAuth Setup &amp; Help" aria-label="Setup Guide">
+          ?
+        </button>
+        <button type="button" id="themeToggleBtn" class="icon-btn" title="Toggle light/dark theme" aria-label="Toggle theme">
+          &#9790;
+        </button>
+      </div>
+    </header>
+
+    <!-- Combined Storage & Account Strip -->
+    <section class="accounts-bar" aria-label="Connected Google Drive Accounts">
+      <div class="storage-summary" id="storageSummary">
+        <div class="storage-summary-top">
+          <span class="storage-title">Total Space</span>
+          <span class="storage-numbers" id="totalStorageText">0 GB / 0 GB</span>
+        </div>
+        <div class="storage-track">
+          <div class="storage-fill" id="totalStorageFill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="account-pills" id="accountPills">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Main Navigation & Filters -->
+    <nav class="toolbar" aria-label="View controls">
+      <div class="toolbar-left">
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-view="photos" role="tab" aria-selected="true">
+            Photos &amp; Videos
+          </button>
+          <button type="button" class="tab-btn" data-view="files" role="tab" aria-selected="false">
+            All Files
+          </button>
+          <button type="button" class="tab-btn" data-view="accounts" role="tab" aria-selected="false">
+            Accounts
+          </button>
+        </div>
+        <span class="toolbar-stats hidden" id="toolbarStats"></span>
+      </div>
+
+      <div class="filter-controls" id="filterControls">
+        <button type="button" id="starredFilterBtn" class="chip-btn" title="Show starred items only" aria-pressed="false">
+          &#9733; Starred
+        </button>
+
+        <div class="density-group" id="densityGroup" role="group" aria-label="Photo grid size">
+          <button type="button" class="density-btn" data-density="compact" title="Compact grid">S</button>
+          <button type="button" class="density-btn active" data-density="cozy" title="Medium grid">M</button>
+          <button type="button" class="density-btn" data-density="large" title="Large grid">L</button>
+        </div>
+
+        <select id="typeFilter" class="select-input" aria-label="Filter by file type">
+          <option value="all">All types</option>
+          <option value="photo">Photos only</option>
+          <option value="video">Videos only</option>
+          <option value="document">Documents &amp; PDFs</option>
+          <option value="audio">Audio</option>
+          <option value="archive">Archives &amp; Other</option>
+          <option value="folder">Folders</option>
+        </select>
+
+        <select id="sortOrder" class="select-input" aria-label="Sort order">
+          <option value="date-desc">Newest first</option>
+          <option value="date-asc">Oldest first</option>
+          <option value="name-asc">Name A-Z</option>
+          <option value="size-desc">Largest first</option>
+        </select>
+      </div>
+    </nav>
+
+    <!-- Status / Sync Progress Banner -->
+    <div class="status-banner hidden" id="statusBanner" role="status" aria-live="polite">
+      <span class="spinner" id="statusSpinner"></span>
+      <span id="statusText">Syncing...</span>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="main-content" id="mainContent">
+      <!-- Empty / Welcome State -->
+      <section class="welcome-card hidden" id="welcomeState">
+        <div class="welcome-hero">
+          <img src="./assets/icon.svg" alt="DriveAll logo" width="72" height="72">
+          <h1>All Your 15 GB Google Drives.<br>One Fast, Private Gallery.</h1>
+          <p class="welcome-subtitle">
+            Connect multiple Google accounts and browse every photo, video, and file in one unified timeline.
+            <strong>100% free</strong>, <strong>read-only</strong>, and runs directly on your device — no third-party server ever sees your files.
+          </p>
+          <div class="welcome-cta">
+            <button type="button" id="welcomeSetupBtn" class="btn btn-primary btn-lg">
+              1. Setup Free Google Access (5 min)
+            </button>
+            <button type="button" id="welcomeConnectBtn" class="btn btn-secondary btn-lg">
+              2. Connect Google Account
+            </button>
+            <button type="button" id="tryDemoBtn" class="btn btn-ghost btn-lg">
+              Try Demo Mode (Sample Drives)
+            </button>
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-item">
+            <h3>Zero-Server Security</h3>
+            <p>Your browser talks directly to Google Drive API over HTTPS with <code>drive.readonly</code> permission. Nothing is uploaded anywhere.</p>
+          </article>
+          <article class="feature-item">
+            <h3>Installable on Mobile</h3>
+            <p>Host free on GitHub Pages, open in Chrome on Android (or Safari on iOS), and tap <strong>Install App</strong> / <strong>Add to Home Screen</strong>.</p>
+          </article>
+          <article class="feature-item">
+            <h3>Unified Photo Timeline</h3>
+            <p>Photos from all your accounts merge into one chronological gallery, with color badges showing which Drive holds each photo.</p>
+          </article>
+          <article class="feature-item">
+            <h3>Offline Metadata Cache</h3>
+            <p>Your file index stays cached in IndexedDB on your device so searching across accounts is instant.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Photos Timeline View -->
+      <section id="photosView" class="view-section hidden" aria-label="Unified Photo Gallery"></section>
+
+      <!-- All Files View -->
+      <section id="filesView" class="view-section hidden" aria-label="All Files Browser"></section>
+
+      <!-- Accounts Management View -->
+      <section id="accountsView" class="view-section hidden" aria-label="Account Management"></section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <button type="button" class="bottom-nav-btn active" data-view="photos">
+        <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+        <span>Photos</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-view="files">
+        <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+        <span>Files</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-view="accounts">
+        <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        <span>Accounts</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" id="mobileSetupBtn">
+        <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        <span>Setup</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Full-Screen Photo / Media Lightbox -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Media preview">
+    <div class="lightbox-header">
+      <div class="lightbox-meta-left">
+        <span class="account-dot" id="lightboxAccountDot"></span>
+        <div>
+          <div class="lightbox-title" id="lightboxTitle">filename.jpg</div>
+          <div class="lightbox-subtitle" id="lightboxSubtitle">account@gmail.com</div>
+        </div>
+      </div>
+      <div class="lightbox-actions">
+        <button type="button" id="lightboxZoomBtn" class="btn btn-secondary btn-sm hidden" title="Toggle zoom">1&times;</button>
+        <button type="button" id="lightboxDownloadBtn" class="btn btn-secondary btn-sm">Download</button>
+        <a id="lightboxDriveLink" class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer">Open in Drive</a>
+        <button type="button" id="lightboxCloseBtn" class="icon-btn lightbox-close" aria-label="Close preview">&times;</button>
+      </div>
+    </div>
+
+    <div class="lightbox-stage" id="lightboxStage">
+      <button type="button" id="lightboxPrevBtn" class="lightbox-nav prev" aria-label="Previous item">&#10094;</button>
+      <div class="lightbox-media-wrap" id="lightboxMediaWrap"></div>
+      <button type="button" id="lightboxNextBtn" class="lightbox-nav next" aria-label="Next item">&#10095;</button>
+    </div>
+
+    <div class="lightbox-footer" id="lightboxFooter"></div>
+  </div>
+
+  <!-- Setup & OAuth Client ID Modal -->
+  <div class="modal-backdrop hidden" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="setupModalTitle">Free Google Drive Setup (No Server Needed)</h2>
+        <button type="button" id="closeSetupModalBtn" class="icon-btn" aria-label="Close setup modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-callout">
+          <strong>Why do I paste my own Google Client ID?</strong>
+          <p>
+            To stay <strong>100% free and private</strong> with no middleman server, DriveAll runs using your own personal Google Cloud OAuth Client ID.
+            Google Cloud gives this for free (no credit card required), and your photos never touch any external server.
+          </p>
+        </div>
+
+        <form id="clientIdForm" class="client-id-form">
+          <label for="clientIdInput" class="form-label">Your Google OAuth 2.0 Web Client ID</label>
+          <div class="input-row">
+            <input type="text" id="clientIdInput" class="text-input" placeholder="1234567890-abcdefg.apps.googleusercontent.com" spellcheck="false" autocomplete="off">
+            <button type="submit" class="btn btn-primary">Save ID</button>
+          </div>
+          <p class="form-hint" id="clientIdStatus"></p>
+        </form>
+
+        <div class="origin-box">
+          <span>Your current App Origin (paste this in Google Cloud Console):</span>
+          <div class="input-row">
+            <code id="currentOriginCode" class="origin-code"></code>
+            <button type="button" id="copyOriginBtn" class="btn btn-secondary btn-sm">Copy</button>
+          </div>
+        </div>
+
+        <details class="setup-steps" open>
+          <summary>Step-by-step instructions (takes ~5 minutes once)</summary>
+          <ol>
+            <li>Go to <a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> and create a free project (e.g. <strong>DriveAll</strong>).</li>
+            <li>Go to <strong>APIs &amp; Services &rarr; Library</strong>, search for <strong>Google Drive API</strong>, and click <strong>Enable</strong>.</li>
+            <li>Go to <strong>Google Auth Platform</strong> (or <strong>OAuth consent screen</strong>):
+              <ul>
+                <li>Choose <strong>External</strong> (Testing mode — no verification or fee needed!).</li>
+                <li>Under <strong>Audience / Test users</strong>, add <strong>all of your Gmail addresses</strong> (up to 100 accounts).</li>
+                <li>Under <strong>Data Access / Scopes</strong>, add <code>https://www.googleapis.com/auth/drive.readonly</code>, <code>userinfo.email</code>, and <code>userinfo.profile</code>.</li>
+              </ul>
+            </li>
+            <li>Go to <strong>Clients &rarr; Create Client &rarr; Web application</strong>:
+              <ul>
+                <li>Under <strong>Authorized JavaScript origins</strong>, add your exact origin shown above (e.g. <code>https://yourusername.github.io</code> for mobile, or <code>http://localhost:8080</code> for PC testing).</li>
+                <li>Copy the generated <strong>Client ID</strong> (ends in <code>.apps.googleusercontent.com</code>) and paste it above.</li>
+              </ul>
+            </li>
+            <li>Click <strong>+ Connect Drive</strong> and sign into each of your Google accounts!</li>
+          </ol>
+        </details>
+
+        <details class="setup-steps">
+          <summary>How to install on your phone for free (Mobile App / WebAPK)</summary>
+          <ol>
+            <li>Upload this folder to a free <strong>GitHub repository</strong> (can be public or private, wait: GitHub Pages on free tier works on public repos, or use <strong>Cloudflare Pages / Netlify</strong> for free private repos!).</li>
+            <li>Enable <strong>GitHub Pages</strong> (or deploy to Cloudflare Pages / Netlify) to get your free <code>https://...</code> link.</li>
+            <li>Add that <code>https://...</code> URL to your Google Cloud <strong>Authorized JavaScript origins</strong>.</li>
+            <li>Open the link in <strong>Chrome on Android</strong> &rarr; tap the menu &rarr; <strong>Install app</strong> (installs as a full-screen WebAPK on your phone!). On iPhone Safari, tap Share &rarr; <strong>Add to Home Screen</strong>.</li>
+          </ol>
+        </details>
+
+        <div class="danger-zone">
+          <div>
+            <strong>Privacy &amp; Data Reset</strong>
+            <p>Revoke active Google tokens and wipe all cached file metadata and settings from this browser.</p>
+          </div>
+          <button type="button" id="wipeAllDataBtn" class="btn btn-danger btn-sm">Clear All Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
