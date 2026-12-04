@@ -11,11 +11,14 @@ import {
   deleteAccountData,
   loadAllFiles,
   replaceAccountFiles,
+  upsertFiles,
   clearAllData
 } from './storage.js';
 import {
   connectGoogleAccount,
   ensureFreshToken,
+  fetchDriveAbout,
+  hasUploadScope,
   isTokenValid,
   revokeToken
 } from './auth.js';
@@ -23,6 +26,8 @@ import {
   syncAccountFiles,
   fetchDriveFileBlob,
   refreshFileThumbnail,
+  findOrCreateUploadFolder,
+  uploadFileToDrive,
   TokenExpiredError
 } from './drive.js';
 import { createDemoDataset } from './demo.js';
@@ -50,6 +55,8 @@ const state = {
   sortOrder: 'date-desc',
   renderLimit: PAGE_BATCH,
   isSyncing: false,
+  isUploading: false,
+  uploadFiles: [],
   lightboxItems: [],
   lightboxIndex: -1,
   lightboxZoomed: false,
@@ -63,6 +70,7 @@ const dom = {
   clearSearchBtn: document.getElementById('clearSearchBtn'),
   installPwaBtn: document.getElementById('installPwaBtn'),
   syncAllBtn: document.getElementById('syncAllBtn'),
+  openUploadBtn: document.getElementById('openUploadBtn'),
   connectAccountBtn: document.getElementById('connectAccountBtn'),
   setupBtn: document.getElementById('setupBtn'),
   themeToggleBtn: document.getElementById('themeToggleBtn'),
@@ -93,6 +101,21 @@ const dom = {
   currentOriginCode: document.getElementById('currentOriginCode'),
   copyOriginBtn: document.getElementById('copyOriginBtn'),
   wipeAllDataBtn: document.getElementById('wipeAllDataBtn'),
+  uploadModal: document.getElementById('uploadModal'),
+  closeUploadModalBtn: document.getElementById('closeUploadModalBtn'),
+  cancelUploadBtn: document.getElementById('cancelUploadBtn'),
+  uploadForm: document.getElementById('uploadForm'),
+  uploadAccountSelect: document.getElementById('uploadAccountSelect'),
+  uploadScopeNote: document.getElementById('uploadScopeNote'),
+  uploadFolderInput: document.getElementById('uploadFolderInput'),
+  uploadDropzone: document.getElementById('uploadDropzone'),
+  uploadFileInput: document.getElementById('uploadFileInput'),
+  uploadFileList: document.getElementById('uploadFileList'),
+  uploadProgressWrap: document.getElementById('uploadProgressWrap'),
+  uploadProgressText: document.getElementById('uploadProgressText'),
+  uploadProgressPct: document.getElementById('uploadProgressPct'),
+  uploadProgressFill: document.getElementById('uploadProgressFill'),
+  startUploadBtn: document.getElementById('startUploadBtn'),
   lightbox: document.getElementById('lightbox'),
   lightboxAccountDot: document.getElementById('lightboxAccountDot'),
   lightboxTitle: document.getElementById('lightboxTitle'),
@@ -196,6 +219,8 @@ async function handleThumbFallback(file, account, imgEl) {
 
 function render() {
   const hasAccounts = state.accounts.length > 0;
+  const hasRealAccounts = state.accounts.some((a) => !a.isDemo);
+  dom.openUploadBtn.classList.toggle('hidden', !hasRealAccounts);
   dom.modeBadge.textContent = isDemoMode()
     ? 'Demo Mode'
     : hasAccounts
@@ -669,6 +694,172 @@ function closeSetupModal() {
   dom.setupModal.classList.add('hidden');
 }
 
+function getFreeBytes(acc) {
+  const limit = Number(acc?.quota?.limit || 15 * 1024 * 1024 * 1024);
+  const usage = Number(acc?.quota?.usage || 0);
+  return Math.max(0, limit - usage);
+}
+
+function updateUploadScopeNote() {
+  const acc = getAccountMap().get(dom.uploadAccountSelect.value);
+  if (!acc) {
+    dom.uploadScopeNote.textContent = '';
+    return;
+  }
+  const freeText = formatBytes(getFreeBytes(acc));
+  if (!hasUploadScope(acc)) {
+    dom.uploadScopeNote.textContent = `${freeText} free — Google will ask once for upload permission when you tap Upload.`;
+  } else {
+    dom.uploadScopeNote.textContent = `${freeText} free • Ready to upload.`;
+  }
+}
+
+function renderUploadFileList() {
+  const files = state.uploadFiles;
+  dom.uploadFileList.replaceChildren();
+  dom.uploadFileList.classList.toggle('hidden', files.length === 0);
+  dom.startUploadBtn.disabled = state.isUploading || files.length === 0 || !dom.uploadAccountSelect.value;
+
+  if (!files.length) return;
+  let totalBytes = 0;
+  for (const f of files) {
+    totalBytes += f.size;
+    dom.uploadFileList.appendChild(
+      el('div', { className: 'upload-file-item' }, [
+        el('span', { className: 'upload-file-name' }, f.name),
+        el('span', { style: { color: 'var(--text-muted)', flexShrink: 0 } }, formatBytes(f.size))
+      ])
+    );
+  }
+  dom.startUploadBtn.textContent = `Upload ${files.length} file${files.length === 1 ? '' : 's'} (${formatBytes(totalBytes)})`;
+}
+
+function openUploadModal() {
+  const realAccounts = state.accounts.filter((a) => !a.isDemo);
+  if (!realAccounts.length) {
+    notify('Connect a Google Drive account first before uploading.');
+    return;
+  }
+
+  dom.uploadAccountSelect.replaceChildren();
+  // Sort by most free space first so the best account is easy to pick
+  const sorted = [...realAccounts].sort((a, b) => getFreeBytes(b) - getFreeBytes(a));
+  for (const acc of sorted) {
+    const free = formatBytes(getFreeBytes(acc));
+    dom.uploadAccountSelect.appendChild(
+      el('option', { value: acc.id }, `${acc.email} (${free} free)`)
+    );
+  }
+
+  if (
+    state.selectedAccountId !== 'all' &&
+    realAccounts.some((a) => a.id === state.selectedAccountId)
+  ) {
+    dom.uploadAccountSelect.value = state.selectedAccountId;
+  }
+
+  state.uploadFiles = [];
+  dom.uploadFileInput.value = '';
+  dom.uploadProgressWrap.classList.add('hidden');
+  dom.startUploadBtn.textContent = 'Upload Files';
+  updateUploadScopeNote();
+  renderUploadFileList();
+  dom.uploadModal.classList.remove('hidden');
+}
+
+function closeUploadModal() {
+  if (state.isUploading) return;
+  dom.uploadModal.classList.add('hidden');
+}
+
+async function handleUploadSubmit(e) {
+  e.preventDefault();
+  if (state.isUploading || !state.uploadFiles.length) return;
+
+  const targetId = dom.uploadAccountSelect.value;
+  let acc = getAccountMap().get(targetId);
+  if (!acc || acc.isDemo) {
+    notify('Please pick a connected Google Drive account.', 'error');
+    return;
+  }
+
+  const totalBytes = state.uploadFiles.reduce((sum, f) => sum + f.size, 0);
+  if (totalBytes > getFreeBytes(acc)) {
+    notify(`Not enough free space on ${acc.email}. Pick another Drive with more space.`, 'error');
+    return;
+  }
+
+  state.isUploading = true;
+  dom.startUploadBtn.disabled = true;
+  dom.cancelUploadBtn.disabled = true;
+  dom.uploadProgressWrap.classList.remove('hidden');
+
+  try {
+    const clientId = getClientId();
+    if (!hasUploadScope(acc) || !isTokenValid(acc)) {
+      dom.uploadProgressText.textContent = `Requesting upload permission for ${acc.email}...`;
+      acc = await ensureFreshToken(clientId, acc, {
+        interactive: true,
+        forceConsent: !hasUploadScope(acc)
+      });
+      await saveAccount(acc);
+      state.accounts = await loadAccounts();
+      if (!hasUploadScope(acc)) {
+        throw new Error('Upload permission was not granted in the Google prompt.');
+      }
+    }
+
+    const folderName = dom.uploadFolderInput.value.trim();
+    const folderId = folderName ? await findOrCreateUploadFolder(acc, folderName) : '';
+    const uploaded = [];
+
+    for (let i = 0; i < state.uploadFiles.length; i++) {
+      const file = state.uploadFiles[i];
+      const prefix = `Uploading ${i + 1}/${state.uploadFiles.length}: ${file.name}`;
+      dom.uploadProgressText.textContent = prefix;
+      dom.uploadProgressPct.textContent = '0%';
+      dom.uploadProgressFill.style.width = '0%';
+
+      const item = await uploadFileToDrive({
+        file,
+        account: acc,
+        folderId,
+        onProgress: (loaded, total) => {
+          const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+          dom.uploadProgressPct.textContent = `${pct}%`;
+          dom.uploadProgressFill.style.width = `${pct}%`;
+        }
+      });
+      uploaded.push(item);
+    }
+
+    await upsertFiles(uploaded);
+    const about = await fetchDriveAbout(acc.accessToken).catch(() => null);
+    if (about?.storageQuota) {
+      acc = {
+        ...acc,
+        quota: {
+          usage: Number(about.storageQuota.usage || 0),
+          usageInDrive: Number(about.storageQuota.usageInDrive || 0),
+          limit: Number(about.storageQuota.limit || acc.quota?.limit || 15 * 1024 * 1024 * 1024)
+        }
+      };
+      await saveAccount(acc);
+    }
+
+    await refreshDataFromDb();
+    notify(`Uploaded ${uploaded.length} file${uploaded.length === 1 ? '' : 's'} to ${acc.email}!`, 'success');
+    state.isUploading = false;
+    closeUploadModal();
+  } catch (err) {
+    notify(err.message || 'Upload failed.', 'error');
+  } finally {
+    state.isUploading = false;
+    dom.cancelUploadBtn.disabled = false;
+    renderUploadFileList();
+  }
+}
+
 function bindEvents() {
   // Navigation tabs (desktop + mobile bottom nav)
   document.querySelectorAll('[data-view]').forEach((btn) => {
@@ -722,6 +913,7 @@ function bindEvents() {
   });
 
   // Topbar / Welcome actions
+  dom.openUploadBtn.addEventListener('click', openUploadModal);
   dom.connectAccountBtn.addEventListener('click', handleConnectAccount);
   dom.welcomeConnectBtn.addEventListener('click', handleConnectAccount);
   dom.syncAllBtn.addEventListener('click', syncAllAccounts);
@@ -772,6 +964,32 @@ function bindEvents() {
     closeSetupModal();
     notify('All local data and cached files cleared.', 'success');
   });
+
+  // Upload Modal
+  dom.closeUploadModalBtn.addEventListener('click', closeUploadModal);
+  dom.cancelUploadBtn.addEventListener('click', closeUploadModal);
+  dom.uploadModal.addEventListener('click', (e) => {
+    if (e.target === dom.uploadModal) closeUploadModal();
+  });
+  dom.uploadAccountSelect.addEventListener('change', updateUploadScopeNote);
+  dom.uploadFileInput.addEventListener('change', () => {
+    state.uploadFiles = Array.from(dom.uploadFileInput.files || []);
+    renderUploadFileList();
+  });
+  dom.uploadDropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dom.uploadDropzone.classList.add('dragover');
+  });
+  dom.uploadDropzone.addEventListener('dragleave', () => {
+    dom.uploadDropzone.classList.remove('dragover');
+  });
+  dom.uploadDropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dom.uploadDropzone.classList.remove('dragover');
+    state.uploadFiles = Array.from(e.dataTransfer?.files || []);
+    renderUploadFileList();
+  });
+  dom.uploadForm.addEventListener('submit', handleUploadSubmit);
 
   // Lightbox
   dom.lightboxZoomBtn.addEventListener('click', () => toggleLightboxZoom());

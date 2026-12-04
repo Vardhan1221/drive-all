@@ -1,8 +1,11 @@
 export const DEFAULT_CLIENT_ID =
   '794092332466-4p2cou4a4ped4a3bvd4chu0ipsdmp73g.apps.googleusercontent.com';
 
+export const UPLOAD_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
 export const DRIVE_SCOPES = [
   'https://www.googleapis.com/auth/drive.readonly',
+  UPLOAD_SCOPE,
   'https://www.googleapis.com/auth/userinfo.email',
   'https://www.googleapis.com/auth/userinfo.profile'
 ].join(' ');

@@ -45,6 +45,10 @@
           <span class="btn-icon" aria-hidden="true">&#8635;</span>
           <span class="hide-sm">Sync</span>
         </button>
+        <button type="button" id="openUploadBtn" class="btn btn-secondary hidden" title="Upload photos or files to a Drive">
+          <span class="btn-icon" aria-hidden="true">&#8679;</span>
+          <span class="hide-sm">Upload</span>
+        </button>
         <button type="button" id="connectAccountBtn" class="btn btn-primary">
           + Connect Drive
         </button>
@@ -280,7 +284,7 @@
               <ul>
                 <li>Choose <strong>External</strong> (Testing mode — no verification or fee needed!).</li>
                 <li>Under <strong>Audience / Test users</strong>, add <strong>all of your Gmail addresses</strong> (up to 100 accounts).</li>
-                <li>Under <strong>Data Access / Scopes</strong>, add <code>https://www.googleapis.com/auth/drive.readonly</code>, <code>userinfo.email</code>, and <code>userinfo.profile</code>.</li>
+                <li>Under <strong>Data Access / Scopes</strong>, add <code>https://www.googleapis.com/auth/drive.readonly</code>, <code>https://www.googleapis.com/auth/drive.file</code>, <code>userinfo.email</code>, and <code>userinfo.profile</code>.</li>
               </ul>
             </li>
             <li>Go to <strong>Clients &rarr; Create Client &rarr; Web application</strong>:
@@ -311,6 +315,53 @@
           <button type="button" id="wipeAllDataBtn" class="btn btn-danger btn-sm">Clear All Data</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Upload Modal -->
+  <div class="modal-backdrop hidden" id="uploadModal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="uploadModalTitle">Upload Photos &amp; Files to Google Drive</h2>
+        <button type="button" id="closeUploadModalBtn" class="icon-btn" aria-label="Close upload modal">&times;</button>
+      </div>
+      <form id="uploadForm" class="modal-body">
+        <div>
+          <label for="uploadAccountSelect" class="form-label">1. Which Google Drive account should receive these files?</label>
+          <select id="uploadAccountSelect" class="select-input upload-select"></select>
+          <p class="form-hint" id="uploadScopeNote"></p>
+        </div>
+
+        <div>
+          <label for="uploadFolderInput" class="form-label">2. Folder name (optional)</label>
+          <input type="text" id="uploadFolderInput" class="text-input" placeholder="DriveAll Uploads (leave blank for My Drive root)" autocomplete="off">
+        </div>
+
+        <div>
+          <label for="uploadFileInput" class="form-label">3. Choose photos, videos, or files</label>
+          <label for="uploadFileInput" class="upload-dropzone" id="uploadDropzone">
+            <span class="upload-drop-title">Tap to pick files or drag &amp; drop here</span>
+            <span class="upload-drop-sub">Supports photos (JPG, PNG, HEIC), videos, PDFs, and any file type</span>
+            <input type="file" id="uploadFileInput" class="sr-only" multiple>
+          </label>
+          <div class="upload-file-list hidden" id="uploadFileList"></div>
+        </div>
+
+        <div class="upload-progress-wrap hidden" id="uploadProgressWrap">
+          <div class="storage-summary-top">
+            <span id="uploadProgressText">Uploading...</span>
+            <span id="uploadProgressPct">0%</span>
+          </div>
+          <div class="storage-track">
+            <div class="storage-fill" id="uploadProgressFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="upload-actions">
+          <button type="button" id="cancelUploadBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" id="startUploadBtn" class="btn btn-primary" disabled>Upload Files</button>
+        </div>
+      </form>
     </div>
   </div>
 

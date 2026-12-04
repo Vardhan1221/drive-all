@@ -152,6 +152,17 @@ export async function replaceAccountFiles(accountId, files) {
   await txPromise(tx);
 }
 
+export async function upsertFiles(files) {
+  if (!files?.length) return;
+  const db = await openDb();
+  const tx = db.transaction(STORES.FILES, 'readwrite');
+  const filesStore = tx.objectStore(STORES.FILES);
+  for (const file of files) {
+    filesStore.put(file);
+  }
+  await txPromise(tx);
+}
+
 export async function clearAllData() {
   localStorage.removeItem(STORAGE_KEYS.CLIENT_ID);
   localStorage.removeItem(STORAGE_KEYS.DEMO_MODE);

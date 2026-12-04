@@ -22,12 +22,13 @@
       </p>
 
       <h2>2. Google Account Data Accessed</h2>
-      <p>DriveAll requests only read-only permissions:</p>
+      <p>DriveAll requests only minimal permissions:</p>
       <ul>
         <li><code>https://www.googleapis.com/auth/drive.readonly</code> — to list and preview/download your photos, videos, and files.</li>
+        <li><code>https://www.googleapis.com/auth/drive.file</code> — optional upload permission so you can upload new files directly to your chosen Drive account without granting access to delete existing files.</li>
         <li><code>userinfo.email</code> &amp; <code>userinfo.profile</code> — to display your connected account name, email, and profile picture.</li>
       </ul>
-      <p>DriveAll cannot create, edit, move, or delete any files in your Google Drive.</p>
+      <p>DriveAll cannot modify or delete your existing Google Drive files.</p>
 
       <h2>3. Local Storage &amp; Data Retention</h2>
       <p>

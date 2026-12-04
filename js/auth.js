@@ -1,4 +1,4 @@
-import { ACCOUNT_COLORS, DRIVE_SCOPES } from './config.js';
+import { ACCOUNT_COLORS, DRIVE_SCOPES, UPLOAD_SCOPE } from './config.js';
 
 function waitForGsi(timeoutMs = 8000) {
   if (window.google?.accounts?.oauth2) {
@@ -39,6 +39,7 @@ function requestAccessToken({ clientId, prompt = 'select_account', loginHint = '
             }
             resolve({
               accessToken: resp.access_token,
+              scopes: resp.scope || DRIVE_SCOPES,
               expiresAt: Date.now() + Math.max(Number(resp.expires_in || 3600) - 60, 60) * 1000
             });
           },
@@ -96,6 +97,10 @@ export function isTokenValid(account) {
   return Boolean(account?.accessToken && Number(account.expiresAt || 0) > Date.now() + 30_000);
 }
 
+export function hasUploadScope(account) {
+  return Boolean(account?.scopes && account.scopes.includes(UPLOAD_SCOPE));
+}
+
 export async function connectGoogleAccount(clientId, existingAccounts = [], loginHint = '') {
   if (!clientId) {
     throw new Error('Please add your Google OAuth Client ID in Setup first.');
@@ -117,6 +122,7 @@ export async function connectGoogleAccount(clientId, existingAccounts = [], logi
     picture: profile.picture || about?.user?.photoLink || '',
     color,
     accessToken: tokenData.accessToken,
+    scopes: tokenData.scopes || DRIVE_SCOPES,
     expiresAt: tokenData.expiresAt,
     quota: {
       usage: Number(about?.storageQuota?.usage || 0),
@@ -128,36 +134,32 @@ export async function connectGoogleAccount(clientId, existingAccounts = [], logi
   };
 }
 
-export async function ensureFreshToken(clientId, account, { interactive = true } = {}) {
+export async function ensureFreshToken(clientId, account, { interactive = true, forceConsent = false } = {}) {
   if (account?.isDemo) return account;
-  if (isTokenValid(account)) return account;
+  if (!forceConsent && isTokenValid(account)) return account;
 
   if (!clientId) {
     throw new Error('Missing Google OAuth Client ID.');
   }
 
   // Try silent refresh first if not forcing interaction
-  try {
-    const tokenData = await requestAccessToken({
-      clientId,
-      prompt: interactive ? 'select_account' : '',
-      loginHint: account.email
-    });
-    const about = await fetchDriveAbout(tokenData.accessToken);
-    return {
-      ...account,
-      accessToken: tokenData.accessToken,
-      expiresAt: tokenData.expiresAt,
-      quota: {
-        usage: Number(about?.storageQuota?.usage || account.quota?.usage || 0),
-        usageInDrive: Number(about?.storageQuota?.usageInDrive || account.quota?.usageInDrive || 0),
-        limit: Number(about?.storageQuota?.limit || account.quota?.limit || 15 * 1024 * 1024 * 1024)
-      }
-    };
-  } catch (err) {
-    if (!interactive) throw err;
-    throw err;
-  }
+  const tokenData = await requestAccessToken({
+    clientId,
+    prompt: forceConsent ? 'consent' : interactive ? 'select_account' : '',
+    loginHint: account.email
+  });
+  const about = await fetchDriveAbout(tokenData.accessToken);
+  return {
+    ...account,
+    accessToken: tokenData.accessToken,
+    scopes: tokenData.scopes || account.scopes || DRIVE_SCOPES,
+    expiresAt: tokenData.expiresAt,
+    quota: {
+      usage: Number(about?.storageQuota?.usage || account.quota?.usage || 0),
+      usageInDrive: Number(about?.storageQuota?.usageInDrive || account.quota?.usageInDrive || 0),
+      limit: Number(about?.storageQuota?.limit || account.quota?.limit || 15 * 1024 * 1024 * 1024)
+    }
+  };
 }
 
 export function revokeToken(accessToken) {
