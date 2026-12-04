@@ -1,4 +1,4 @@
-import { formatBytes } from './config.js';
+import { formatBytes, getDrivePreviewUrl } from './config.js';
 import { isTokenValid } from './auth.js';
 
 export function el(tag, attrs = {}, children = []) {
@@ -123,7 +123,7 @@ export function renderAccountsBar({
 }
 
 function createThumbImg(file, account, onThumbFallback) {
-  const src = file.demoDataUrl || file.thumbnailLink;
+  const src = file.demoDataUrl || getDrivePreviewUrl(file.thumbnailLink, 480);
   if (!src) return null;
 
   const img = el('img', {

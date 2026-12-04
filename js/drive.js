@@ -20,7 +20,7 @@ export function normalizeDriveFile(file, accountId) {
     accountId,
     name: file.name || 'Untitled',
     mimeType: file.mimeType || 'application/octet-stream',
-    category: categorizeMimeType(file.mimeType),
+    category: categorizeMimeType(file.mimeType, file.name),
     sizeBytes: Number(file.size || 0),
     createdTime: file.createdTime || '',
     modifiedTime: file.modifiedTime || '',
@@ -169,4 +169,21 @@ export async function fetchDriveFileBlob(file, account) {
     blob: await res.blob(),
     filename
   };
+}
+
+export async function refreshFileThumbnail(file, account) {
+  if (!account || account.isDemo || !isTokenValid(account)) {
+    return '';
+  }
+  const res = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?fields=thumbnailLink`,
+    {
+      headers: {
+        Authorization: `Bearer ${account.accessToken}`
+      }
+    }
+  );
+  if (!res.ok) return '';
+  const data = await res.json().catch(() => null);
+  return data?.thumbnailLink || '';
 }

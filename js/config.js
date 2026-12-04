@@ -1,3 +1,6 @@
+export const DEFAULT_CLIENT_ID =
+  '794092332466-4p2cou4a4ped4a3bvd4chu0ipsdmp73g.apps.googleusercontent.com';
+
 export const DRIVE_SCOPES = [
   'https://www.googleapis.com/auth/drive.readonly',
   'https://www.googleapis.com/auth/userinfo.email',
@@ -23,10 +26,15 @@ export const ACCOUNT_COLORS = [
 
 export const FOLDER_MIME = 'application/vnd.google-apps.folder';
 
-export function categorizeMimeType(mimeType = '') {
+const PHOTO_EXT_RE = /\.(jpe?g|png|gif|webp|avif|heic|heif|bmp|tiff?|dng|cr2|nef|arw|raf|orf|sr2|svg)$/i;
+const VIDEO_EXT_RE = /\.(mp4|mov|m4v|mkv|webm|avi|3gp)$/i;
+const NATIVE_IMG_EXT_RE = /\.(jpe?g|png|gif|webp|avif|bmp|svg|ico)$/i;
+const NON_NATIVE_IMG_MIME_RE = /heic|heif|tiff|dng|raw|cr2|nef|arw|photoshop|psd/i;
+
+export function categorizeMimeType(mimeType = '', fileName = '') {
   if (mimeType === FOLDER_MIME) return 'folder';
-  if (mimeType.startsWith('image/')) return 'photo';
-  if (mimeType.startsWith('video/')) return 'video';
+  if (mimeType.startsWith('image/') || PHOTO_EXT_RE.test(fileName)) return 'photo';
+  if (mimeType.startsWith('video/') || VIDEO_EXT_RE.test(fileName)) return 'video';
   if (mimeType.startsWith('audio/')) return 'audio';
   if (
     mimeType.startsWith('application/vnd.google-apps.') ||
@@ -39,6 +47,34 @@ export function categorizeMimeType(mimeType = '') {
     return 'document';
   }
   return 'archive';
+}
+
+/**
+ * Returns true only for formats browsers natively decode in <img> (JPEG, PNG, WebP, GIF, AVIF, etc.).
+ * HEIC/HEIF/TIFF/RAW should use Google Drive's server-converted preview URL instead of raw alt=media blobs.
+ */
+export function isBrowserNativeImage(mimeType = '', fileName = '') {
+  if (NON_NATIVE_IMG_MIME_RE.test(mimeType)) return false;
+  if (/\.(heic|heif|tiff?|dng|cr2|nef|arw|raf|orf|sr2|psd)$/i.test(fileName)) return false;
+  if (mimeType.startsWith('image/')) return true;
+  return NATIVE_IMG_EXT_RE.test(fileName);
+}
+
+/**
+ * Upgrades Google Drive's thumbnailLink (=s220) to a sharper size (e.g. =s480 or =s2048).
+ */
+export function getDrivePreviewUrl(thumbnailLink = '', size = 480) {
+  if (!thumbnailLink) return '';
+  if (thumbnailLink.startsWith('data:') || thumbnailLink.startsWith('blob:')) {
+    return thumbnailLink;
+  }
+  if (/=s\d+([^&]*)$/.test(thumbnailLink)) {
+    return thumbnailLink.replace(/=s\d+([^&]*)$/, `=s${size}$1`);
+  }
+  if (/=[wh]\d+/.test(thumbnailLink)) {
+    return thumbnailLink.replace(/=[wh]\d+[^&]*$/, `=s${size}`);
+  }
+  return thumbnailLink;
 }
 
 export function formatBytes(bytes) {

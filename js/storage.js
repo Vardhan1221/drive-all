@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from './config.js';
+import { DEFAULT_CLIENT_ID, STORAGE_KEYS } from './config.js';
 
 const DB_NAME = 'driveall_db';
 const DB_VERSION = 1;
@@ -34,7 +34,15 @@ function txPromise(tx) {
 }
 
 export function getClientId() {
-  return (localStorage.getItem(STORAGE_KEYS.CLIENT_ID) || '').trim();
+  const custom = (localStorage.getItem(STORAGE_KEYS.CLIENT_ID) || '').trim();
+  if (custom) return custom;
+  const fromUrl = new URLSearchParams(window.location.search).get('cid')?.trim();
+  if (fromUrl) return fromUrl;
+  return DEFAULT_CLIENT_ID;
+}
+
+export function hasCustomClientId() {
+  return Boolean((localStorage.getItem(STORAGE_KEYS.CLIENT_ID) || '').trim());
 }
 
 export function setClientId(clientId) {

@@ -139,14 +139,14 @@
             <strong>100% free</strong>, <strong>read-only</strong>, and runs directly on your device — no third-party server ever sees your files.
           </p>
           <div class="welcome-cta">
-            <button type="button" id="welcomeSetupBtn" class="btn btn-primary btn-lg">
-              1. Setup Free Google Access (5 min)
+            <button type="button" id="welcomeConnectBtn" class="btn btn-primary btn-lg">
+              + Connect Google Account
             </button>
-            <button type="button" id="welcomeConnectBtn" class="btn btn-secondary btn-lg">
-              2. Connect Google Account
-            </button>
-            <button type="button" id="tryDemoBtn" class="btn btn-ghost btn-lg">
+            <button type="button" id="tryDemoBtn" class="btn btn-secondary btn-lg">
               Try Demo Mode (Sample Drives)
+            </button>
+            <button type="button" id="welcomeSetupBtn" class="btn btn-ghost btn-lg">
+              Advanced: Custom Client ID
             </button>
           </div>
         </div>
@@ -246,10 +246,11 @@
       </div>
       <div class="modal-body">
         <div class="info-callout">
-          <strong>Why do I paste my own Google Client ID?</strong>
+          <strong>Ready to use out of the box</strong>
           <p>
-            To stay <strong>100% free and private</strong> with no middleman server, DriveAll runs using your own personal Google Cloud OAuth Client ID.
-            Google Cloud gives this for free (no credit card required), and your photos never touch any external server.
+            DriveAll already includes a built-in OAuth Client ID so you and your friends can simply click
+            <strong>+ Connect Drive</strong> without any setup. Everything runs locally in your browser with
+            read-only access (<code>drive.readonly</code>). Only paste a custom Client ID below if you want to use your own Google Cloud project.
           </p>
         </div>
 

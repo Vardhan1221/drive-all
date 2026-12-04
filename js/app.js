@@ -1,5 +1,6 @@
 import {
   getClientId,
+  hasCustomClientId,
   setClientId,
   getTheme,
   setTheme,
@@ -21,6 +22,7 @@ import {
 import {
   syncAccountFiles,
   fetchDriveFileBlob,
+  refreshFileThumbnail,
   TokenExpiredError
 } from './drive.js';
 import { createDemoDataset } from './demo.js';
@@ -32,7 +34,7 @@ import {
   showToast,
   el
 } from './ui.js';
-import { formatBytes } from './config.js';
+import { formatBytes, getDrivePreviewUrl, isBrowserNativeImage } from './config.js';
 
 const PAGE_BATCH = 120;
 
@@ -170,13 +172,21 @@ function getFilteredItems({ photosOnly = false } = {}) {
 let activeThumbLoads = 0;
 async function handleThumbFallback(file, account, imgEl) {
   if (!account || account.isDemo || file.category !== 'photo') return;
-  if (!isTokenValid(account) || file.sizeBytes > 8 * 1024 * 1024) return;
+  if (!isTokenValid(account)) return;
   if (activeThumbLoads >= 4) return;
 
   activeThumbLoads += 1;
   try {
-    const { blob } = await fetchDriveFileBlob(file, account);
-    imgEl.src = URL.createObjectURL(blob);
+    const freshThumb = await refreshFileThumbnail(file, account);
+    if (freshThumb) {
+      file.thumbnailLink = freshThumb;
+      imgEl.src = getDrivePreviewUrl(freshThumb, 480);
+      return;
+    }
+    if (isBrowserNativeImage(file.mimeType, file.name) && file.sizeBytes <= 8 * 1024 * 1024) {
+      const { blob } = await fetchDriveFileBlob(file, account);
+      imgEl.src = URL.createObjectURL(blob);
+    }
   } catch {
     // Fallback icon will be shown if needed
   } finally {
@@ -528,28 +538,46 @@ async function renderLightboxCurrent() {
   dom.lightboxMediaWrap.replaceChildren();
 
   if (file.category === 'photo') {
+    const initialPreview = file.demoDataUrl || getDrivePreviewUrl(file.thumbnailLink, 2048) || '';
     const img = el('img', {
       alt: file.name,
-      src: file.demoDataUrl || file.thumbnailLink || '',
+      src: initialPreview,
       referrerPolicy: 'no-referrer',
       onClick: () => toggleLightboxZoom(img)
     });
     dom.lightboxMediaWrap.appendChild(img);
 
     if (!file.demoDataUrl && acc) {
-      try {
-        const readyAcc = isTokenValid(acc) ? acc : null;
-        if (readyAcc) {
+      const readyAcc = isTokenValid(acc) ? acc : null;
+
+      // Refresh expired thumbnailLink if needed (especially for HEIC/HEIF/RAW)
+      img.addEventListener('error', async () => {
+        if (img.dataset.refreshed || !readyAcc) return;
+        img.dataset.refreshed = '1';
+        const fresh = await refreshFileThumbnail(file, readyAcc).catch(() => '');
+        if (fresh && state.lightboxItems[state.lightboxIndex]?.uid === file.uid) {
+          file.thumbnailLink = fresh;
+          img.src = getDrivePreviewUrl(fresh, 2048);
+        }
+      });
+
+      if (readyAcc && isBrowserNativeImage(file.mimeType, file.name)) {
+        try {
           const { blob } = await fetchDriveFileBlob(file, readyAcc);
-          // Ensure user hasn't already navigated away
           if (state.lightboxItems[state.lightboxIndex]?.uid === file.uid) {
             const url = URL.createObjectURL(blob);
             state.activeBlobUrl = url;
             img.src = url;
           }
+        } catch {
+          // Keep HD thumbnail preview if full-res fetch fails
         }
-      } catch {
-        // Keep thumbnail preview if full-res fetch fails
+      } else if (readyAcc && !initialPreview) {
+        const fresh = await refreshFileThumbnail(file, readyAcc).catch(() => '');
+        if (fresh && state.lightboxItems[state.lightboxIndex]?.uid === file.uid) {
+          file.thumbnailLink = fresh;
+          img.src = getDrivePreviewUrl(fresh, 2048);
+        }
       }
     }
   } else if (file.category === 'video') {
@@ -628,11 +656,11 @@ function stepLightbox(delta) {
 }
 
 function openSetupModal() {
-  const saved = getClientId();
-  dom.clientIdInput.value = saved;
-  dom.clientIdStatus.textContent = saved
-    ? 'Client ID saved locally in this browser.'
-    : 'No Client ID saved yet. Follow the steps below to create one for free.';
+  const custom = hasCustomClientId();
+  dom.clientIdInput.value = custom ? getClientId() : '';
+  dom.clientIdStatus.textContent = custom
+    ? 'Using your custom Client ID saved locally in this browser.'
+    : 'Ready out of the box! Using DriveAll\'s built-in Client ID (leave blank unless using your own).';
   dom.currentOriginCode.textContent = window.location.origin;
   dom.setupModal.classList.remove('hidden');
 }
