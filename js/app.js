@@ -36,6 +36,7 @@ import {
   renderPhotosView,
   renderFilesView,
   renderAccountsView,
+  enhanceGlassSelect,
   showToast,
   el
 } from './ui.js';
@@ -734,6 +735,8 @@ function renderUploadFileList() {
   dom.startUploadBtn.textContent = `Upload ${files.length} file${files.length === 1 ? '' : 's'} (${formatBytes(totalBytes)})`;
 }
 
+let uploadAccountSelectCtrl = null;
+
 function openUploadModal() {
   const realAccounts = state.accounts.filter((a) => !a.isDemo);
   if (!realAccounts.length) {
@@ -762,6 +765,7 @@ function openUploadModal() {
   dom.uploadFileInput.value = '';
   dom.uploadProgressWrap.classList.add('hidden');
   dom.startUploadBtn.textContent = 'Upload Files';
+  uploadAccountSelectCtrl?.refresh();
   updateUploadScopeNote();
   renderUploadFileList();
   dom.uploadModal.classList.remove('hidden');
@@ -1068,6 +1072,9 @@ async function registerServiceWorker() {
 
 async function init() {
   applyTheme(getTheme());
+  enhanceGlassSelect(dom.typeFilter);
+  enhanceGlassSelect(dom.sortOrder);
+  uploadAccountSelectCtrl = enhanceGlassSelect(dom.uploadAccountSelect, { fullWidth: true });
   bindEvents();
   await registerServiceWorker();
   await refreshDataFromDb();

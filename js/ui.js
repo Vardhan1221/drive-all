@@ -517,3 +517,111 @@ export function renderAccountsView({
   grid.appendChild(addCard);
   container.appendChild(grid);
 }
+
+/**
+ * Enhances a native <select> with a frosted-glass trigger button and popover menu
+ * while keeping the native select value and change events synced.
+ */
+export function enhanceGlassSelect(selectEl, { fullWidth = false } = {}) {
+  if (!selectEl) return { refresh() {} };
+
+  const wrapper = el('div', {
+    className: `glass-select${fullWidth ? ' glass-select-full' : ''}`
+  });
+  selectEl.parentNode.insertBefore(wrapper, selectEl);
+  selectEl.classList.add('sr-only');
+  selectEl.tabIndex = -1;
+  wrapper.appendChild(selectEl);
+
+  const labelSpan = el('span', { className: 'glass-select-label' }, '');
+  const arrowSpan = el('span', { className: 'glass-select-arrow', 'aria-hidden': 'true' }, '▾');
+  const trigger = el(
+    'button',
+    {
+      type: 'button',
+      className: 'glass-select-trigger',
+      'aria-haspopup': 'listbox',
+      'aria-expanded': 'false'
+    },
+    [labelSpan, arrowSpan]
+  );
+
+  const menu = el('div', { className: 'glass-select-menu hidden', role: 'listbox' });
+  wrapper.appendChild(trigger);
+  wrapper.appendChild(menu);
+
+  function closeAllOthers() {
+    document.querySelectorAll('.glass-select.open').forEach((node) => {
+      if (node !== wrapper) {
+        node.classList.remove('open');
+        node.querySelector('.glass-select-menu')?.classList.add('hidden');
+        node.querySelector('.glass-select-trigger')?.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  function closeMenu() {
+    wrapper.classList.remove('open');
+    menu.classList.add('hidden');
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  function refresh() {
+    const selectedOpt = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+    labelSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
+    menu.replaceChildren();
+
+    Array.from(selectEl.options).forEach((opt) => {
+      const isSelected = opt.value === selectEl.value;
+      const itemBtn = el(
+        'button',
+        {
+          type: 'button',
+          className: `glass-select-option${isSelected ? ' active' : ''}`,
+          role: 'option',
+          'aria-selected': String(isSelected),
+          onClick: () => {
+            if (selectEl.value !== opt.value) {
+              selectEl.value = opt.value;
+              selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            refresh();
+            closeMenu();
+          }
+        },
+        [
+          el('span', { className: 'glass-select-option-text' }, opt.textContent),
+          isSelected ? el('span', { className: 'glass-select-check', 'aria-hidden': 'true' }, '✓') : null
+        ]
+      );
+      menu.appendChild(itemBtn);
+    });
+  }
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = wrapper.classList.contains('open');
+    closeAllOthers();
+    if (isOpen) {
+      closeMenu();
+    } else {
+      refresh();
+      wrapper.classList.add('open');
+      menu.classList.remove('hidden');
+      trigger.setAttribute('aria-expanded', 'true');
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!wrapper.contains(e.target)) closeMenu();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+  });
+
+  selectEl.addEventListener('change', refresh);
+  refresh();
+
+  return { refresh, close: closeMenu };
+}
