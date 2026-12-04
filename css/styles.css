@@ -1739,6 +1739,11 @@ code {
     padding: 10px 12px;
   }
 
+  .lightbox-header-top {
+    width: 100%;
+    flex: none;
+  }
+
   .mobile-only-close {
     display: inline-flex;
     flex-shrink: 0;
