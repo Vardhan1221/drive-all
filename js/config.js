@@ -63,6 +63,33 @@ export function isBrowserNativeImage(mimeType = '', fileName = '') {
   return NATIVE_IMG_EXT_RE.test(fileName);
 }
 
+const EXT_MIME_MAP = {
+  heic: 'image/heic',
+  heif: 'image/heif',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  tif: 'image/tiff',
+  tiff: 'image/tiff',
+  svg: 'image/svg+xml',
+  dng: 'image/x-adobe-dng',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  m4v: 'video/x-m4v',
+  webm: 'video/webm',
+  pdf: 'application/pdf'
+};
+
+export function inferMimeType(file) {
+  if (file?.type) return file.type;
+  const ext = (file?.name || '').split('.').pop()?.toLowerCase() || '';
+  return EXT_MIME_MAP[ext] || 'application/octet-stream';
+}
+
 /**
  * Upgrades Google Drive's thumbnailLink (=s220) to a sharper size (e.g. =s480 or =s2048).
  */

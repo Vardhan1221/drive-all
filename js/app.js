@@ -851,6 +851,26 @@ async function handleUploadSubmit(e) {
     notify(`Uploaded ${uploaded.length} file${uploaded.length === 1 ? '' : 's'} to ${acc.email}!`, 'success');
     state.isUploading = false;
     closeUploadModal();
+
+    // Google Drive generates HEIC/video thumbnails asynchronously a moment after upload
+    const pendingThumbs = uploaded.filter((f) => !f.thumbnailLink && (f.category === 'photo' || f.category === 'video'));
+    if (pendingThumbs.length > 0) {
+      const targetAcc = acc;
+      setTimeout(async () => {
+        const refreshed = [];
+        for (const item of pendingThumbs) {
+          const thumb = await refreshFileThumbnail(item, targetAcc).catch(() => '');
+          if (thumb) {
+            item.thumbnailLink = thumb;
+            refreshed.push(item);
+          }
+        }
+        if (refreshed.length > 0) {
+          await upsertFiles(refreshed);
+          await refreshDataFromDb();
+        }
+      }, 3000);
+    }
   } catch (err) {
     notify(err.message || 'Upload failed.', 'error');
   } finally {

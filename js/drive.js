@@ -1,4 +1,4 @@
-import { categorizeMimeType, FOLDER_MIME, parseDriveDate } from './config.js';
+import { categorizeMimeType, FOLDER_MIME, inferMimeType, parseDriveDate } from './config.js';
 import { fetchDriveAbout, isTokenValid } from './auth.js';
 
 export class TokenExpiredError extends Error {
@@ -225,7 +225,7 @@ export async function findOrCreateUploadFolder(account, folderName) {
 function uploadMultipartXhr(file, metadata, accessToken, onProgress) {
   return new Promise((resolve, reject) => {
     const boundary = `driveall_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    const mimeType = file.type || 'application/octet-stream';
+    const mimeType = metadata.mimeType || inferMimeType(file);
     const metaPart =
       `--${boundary}\r\n` +
       'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
@@ -266,7 +266,7 @@ function uploadMultipartXhr(file, metadata, accessToken, onProgress) {
 
 function uploadResumableXhr(file, metadata, accessToken, onProgress) {
   return new Promise((resolve, reject) => {
-    const mimeType = file.type || 'application/octet-stream';
+    const mimeType = metadata.mimeType || inferMimeType(file);
     const initXhr = new XMLHttpRequest();
     initXhr.open(
       'POST',
@@ -325,7 +325,7 @@ export async function uploadFileToDrive({ file, account, folderId = '', onProgre
 
   const metadata = {
     name: file.name,
-    mimeType: file.type || 'application/octet-stream'
+    mimeType: inferMimeType(file)
   };
   if (folderId) {
     metadata.parents = [folderId];
