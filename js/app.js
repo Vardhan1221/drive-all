@@ -127,6 +127,7 @@ const dom = {
   lightboxDownloadBtn: document.getElementById('lightboxDownloadBtn'),
   lightboxDriveLink: document.getElementById('lightboxDriveLink'),
   lightboxCloseBtn: document.getElementById('lightboxCloseBtn'),
+  lightboxCloseDesktopBtn: document.getElementById('lightboxCloseDesktopBtn'),
   lightboxPrevBtn: document.getElementById('lightboxPrevBtn'),
   lightboxNextBtn: document.getElementById('lightboxNextBtn'),
   toastContainer: document.getElementById('toastContainer')
@@ -1018,6 +1019,7 @@ function bindEvents() {
   // Lightbox
   dom.lightboxZoomBtn.addEventListener('click', () => toggleLightboxZoom());
   dom.lightboxCloseBtn.addEventListener('click', closeLightbox);
+  dom.lightboxCloseDesktopBtn?.addEventListener('click', closeLightbox);
   dom.lightboxPrevBtn.addEventListener('click', () => stepLightbox(-1));
   dom.lightboxNextBtn.addEventListener('click', () => stepLightbox(1));
   dom.lightboxDownloadBtn.addEventListener('click', () => {

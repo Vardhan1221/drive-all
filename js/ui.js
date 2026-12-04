@@ -608,6 +608,17 @@ export function enhanceGlassSelect(selectEl, { fullWidth = false } = {}) {
       refresh();
       wrapper.classList.add('open');
       menu.classList.remove('hidden');
+      // Auto-align menu so it never overflows left or right edge on mobile screens
+      menu.style.left = '';
+      menu.style.right = '';
+      const rect = trigger.getBoundingClientRect();
+      if (rect.left < window.innerWidth / 2) {
+        menu.style.left = '0';
+        menu.style.right = 'auto';
+      } else {
+        menu.style.right = '0';
+        menu.style.left = 'auto';
+      }
       trigger.setAttribute('aria-expanded', 'true');
     }
   });

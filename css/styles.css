@@ -65,7 +65,7 @@ body {
     radial-gradient(ellipse 56% 36% at 84% -6%, rgba(67, 56, 202, 0.08), transparent 60%);
   background-attachment: fixed;
   color: var(--text);
-  font-family: "Inter", "SF Pro Display", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   min-height: 100%;
@@ -93,7 +93,7 @@ a {
 }
 
 code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.86em;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border);
@@ -365,7 +365,9 @@ code {
 }
 
 .storage-numbers {
-  font-weight: 700;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .storage-track {
@@ -432,8 +434,9 @@ code {
 }
 
 .account-pill-sub {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
 }
 
 /* Toolbar */
@@ -464,14 +467,15 @@ code {
 }
 
 .toolbar-stats {
-  font-size: 0.79rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
   color: var(--text-muted);
   background: var(--bg-card);
   border: 1px solid var(--border);
   box-shadow: var(--inner-highlight);
   padding: 6px 12px;
   border-radius: 999px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -833,8 +837,9 @@ code {
 }
 
 .timeline-count {
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.73rem;
+  font-weight: 500;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1110,7 +1115,8 @@ code {
 
 .account-stats strong {
   display: block;
-  font-size: 0.98rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.94rem;
 }
 
 .account-card-actions {
@@ -1181,11 +1187,30 @@ code {
   border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
+.lightbox-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
 .lightbox-meta-left {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1;
+}
+
+.lightbox-meta-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.mobile-only-close {
+  display: none;
 }
 
 .lightbox-title {
@@ -1197,8 +1222,12 @@ code {
 }
 
 .lightbox-subtitle {
-  font-size: 0.78rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
   color: #9ca3af;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lightbox-actions {
@@ -1274,7 +1303,8 @@ code {
 .lightbox-footer {
   padding: 10px 18px;
   text-align: center;
-  font-size: 0.8rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
   color: #9ca3af;
   background: rgba(18, 20, 27, 0.65);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -1572,13 +1602,44 @@ code {
     max-width: none;
   }
 
-  .hide-sm {
+  .hide-sm,
+  .hide-xs {
     display: none;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .topbar-actions .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .topbar-actions .btn {
+    padding: 7px 12px;
+    font-size: 0.8rem;
   }
 
   .accounts-bar,
   .toolbar {
     padding: 9px 12px;
+    gap: 8px;
+  }
+
+  .toolbar-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .filter-controls {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .filter-controls .glass-select {
+    flex: 1;
+    min-width: 0;
   }
 
   .main-content {
@@ -1665,8 +1726,65 @@ code {
     color: var(--accent-primary);
   }
 
+  .lightbox {
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .lightbox-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .mobile-only-close {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+  }
+
+  .desktop-only-close {
+    display: none;
+  }
+
+  .lightbox-actions {
+    width: 100%;
+    display: flex;
+    gap: 6px;
+  }
+
+  .lightbox-actions .btn {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+  }
+
+  .lightbox-stage {
+    padding: 8px;
+  }
+
+  .lightbox-media-wrap img,
+  .lightbox-media-wrap video {
+    max-width: 100%;
+    max-height: calc(100dvh - 195px);
+  }
+
   .lightbox-nav {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+    opacity: 0.85;
+  }
+
+  .lightbox-nav.prev { left: 8px; }
+  .lightbox-nav.next { right: 8px; }
+
+  .lightbox-footer {
+    padding: 8px 12px;
+    font-size: 0.7rem;
   }
 }
