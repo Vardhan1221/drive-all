@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — DriveAll</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <main class="main-content" style="max-width: 760px; padding-top: 32px;">
+    <article class="welcome-card" style="margin: 0;">
+      <p style="margin-top: 0;"><a href="./">&larr; Back to DriveAll</a></p>
+      <h1>Privacy Policy — DriveAll</h1>
+      <p style="color: var(--text-muted);">Last updated: December 4, 2026</p>
+
+      <h2>1. Zero-Server Architecture</h2>
+      <p>
+        DriveAll is a client-side static web application. There is no backend server operated by DriveAll.
+        Your browser communicates directly with official Google APIs (<code>accounts.google.com</code> and
+        <code>www.googleapis.com</code>) over HTTPS.
+      </p>
+
+      <h2>2. Google Account Data Accessed</h2>
+      <p>DriveAll requests only read-only permissions:</p>
+      <ul>
+        <li><code>https://www.googleapis.com/auth/drive.readonly</code> — to list and preview/download your photos, videos, and files.</li>
+        <li><code>userinfo.email</code> &amp; <code>userinfo.profile</code> — to display your connected account name, email, and profile picture.</li>
+      </ul>
+      <p>DriveAll cannot create, edit, move, or delete any files in your Google Drive.</p>
+
+      <h2>3. Local Storage &amp; Data Retention</h2>
+      <p>
+        All OAuth access tokens, account metadata, and cached file indexes are stored strictly inside your own device's
+        browser storage (<code>localStorage</code> and <code>IndexedDB</code>). Nothing is transmitted to, logged by, or sold to any third party.
+      </p>
+
+      <h2>4. Revoking Access &amp; Deleting Data</h2>
+      <p>
+        You can disconnect individual accounts inside DriveAll's <strong>Accounts</strong> tab or wipe all locally stored
+        data and revoke tokens via <strong>Setup (?) &rarr; Clear All Data</strong>. You can also revoke DriveAll's access
+        anytime from your <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account Third-Party Access</a> page.
+      </p>
+    </article>
+  </main>
+</body>
+</html>
