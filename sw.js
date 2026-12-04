@@ -1,21 +1,21 @@
 /* DriveAll Service Worker — caches only static app shell assets.
  * Never caches OAuth tokens or Google Drive API responses. */
 
-const CACHE_NAME = 'driveall-shell-v12';
+const CACHE_NAME = 'driveall-shell-v13';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
   './terms.html',
   './manifest.webmanifest',
-  './css/styles.css?v=12',
+  './css/styles.css?v=13',
   './js/config.js',
   './js/storage.js',
   './js/auth.js',
   './js/drive.js',
   './js/demo.js',
   './js/ui.js',
-  './js/app.js?v=12',
+  './js/app.js?v=13',
   './assets/icon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png'

@@ -1,13 +1,13 @@
 :root {
-  --bg: #090b10;
-  --bg-elevated: rgba(18, 20, 27, 0.72);
-  --bg-card: rgba(22, 25, 34, 0.66);
+  --bg: #080a10;
+  --bg-elevated: rgba(16, 19, 27, 0.46);
+  --bg-card: rgba(24, 28, 40, 0.40);
   --bg-card-solid: #151822;
-  --bg-hover: rgba(255, 255, 255, 0.08);
-  --glass-blur: blur(22px) saturate(140%);
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --bg-hover: rgba(255, 255, 255, 0.10);
+  --glass-blur: blur(26px) saturate(165%);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
   --text: #f3f4f6;
   --text-muted: #9ca3af;
   --accent-primary: #3b5bdb;
@@ -641,14 +641,14 @@ code {
   min-width: 100%;
   width: max-content;
   max-width: min(340px, 88vw);
-  max-height: 260px;
+  max-height: 320px;
   overflow-y: auto;
   z-index: 60;
   padding: 6px;
   border-radius: 16px;
-  background: rgba(18, 20, 28, 0.9);
-  backdrop-filter: blur(26px) saturate(150%);
-  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  background: rgba(16, 19, 28, 0.72);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow), var(--inner-highlight);
   display: flex;
@@ -1329,9 +1329,9 @@ code {
   max-width: 680px;
   max-height: 90vh;
   overflow-y: auto;
-  background: rgba(18, 20, 27, 0.86);
-  backdrop-filter: blur(26px) saturate(150%);
-  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  background: rgba(18, 21, 30, 0.70);
+  backdrop-filter: blur(30px) saturate(170%);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow), var(--inner-highlight);
   border-radius: 22px;
@@ -1634,12 +1634,46 @@ code {
 
   .filter-controls {
     width: 100%;
-    gap: 6px;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  #starredFilterBtn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88rem;
+  }
+
+  .density-group {
+    padding: 2px;
+    gap: 1px;
+    flex-shrink: 0;
+  }
+
+  .density-btn {
+    width: 23px;
+    height: 26px;
+    font-size: 0.7rem;
   }
 
   .filter-controls .glass-select {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
+  }
+
+  .filter-controls .glass-select:last-child {
+    flex: 1.25 1 auto;
+  }
+
+  .filter-controls .glass-select-trigger {
+    padding: 6px 9px;
+    font-size: 0.76rem;
+    gap: 4px;
   }
 
   .main-content {

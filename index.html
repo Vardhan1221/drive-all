@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="./css/styles.css?v=12">
+  <link rel="stylesheet" href="./css/styles.css?v=13">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -99,8 +99,8 @@
       </div>
 
       <div class="filter-controls" id="filterControls">
-        <button type="button" id="starredFilterBtn" class="chip-btn" title="Show starred items only" aria-pressed="false">
-          &#9733; Starred
+        <button type="button" id="starredFilterBtn" class="chip-btn" title="Show starred items only" aria-pressed="false" aria-label="Starred items only">
+          &#9733;<span class="hide-xs"> Starred</span>
         </button>
 
         <div class="density-group" id="densityGroup" role="group" aria-label="Photo grid size">
@@ -374,6 +374,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=12"></script>
+  <script type="module" src="./js/app.js?v=13"></script>
 </body>
 </html>
